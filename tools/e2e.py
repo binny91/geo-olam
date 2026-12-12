@@ -11,12 +11,13 @@ async def svgclick(pg, x, y):
     await pg.mouse.click(pt[0], pt[1])
 async def ccenter(pg, cid):
     return await pg.evaluate("id=>{const c=W.byId[id];return c.c}", cid)
+async def ready(pg): await pg.wait_for_function("()=>{try{return !!CT && !!W.byId}catch(e){return false}}", timeout=15000)
 async def fb(pg): return (await pg.locator('.fb').first.get_attribute('class')) if await pg.locator('.fb').count() else ''
 async def flow(eng, b, vw, vh, full):
     ctx = await b.new_context(viewport={'width': vw, 'height': vh}); pg = await ctx.new_page(); errs = []
     pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' and 'favicon' not in m.text else None)
     tag = f'{eng}-{vw}x{vh}'
-    await pg.goto(BASE); await pg.wait_for_timeout(1500)
+    await pg.goto(BASE); await ready(pg); await pg.wait_for_timeout(1500)
     ok(await pg.locator('.prof').count() == 2, f'{tag} profile picker shows 2 profiles')
     if full: await pg.screenshot(path=OUT + f'picker_{tag}.png')
     await pg.click('.prof.r'); await pg.wait_for_timeout(500)
@@ -32,60 +33,60 @@ async def flow(eng, b, vw, vh, full):
     ok(await pg.evaluate("()=>S.p.roni.lessons.R1.upto")==4, f'{tag} R1 completed')
     await pg.evaluate("()=>{S.p.roni.unlockAll=true;save()}")
     # ocean map: R5 step 1
-    await pg.goto(BASE + '#lesson/R5'); await pg.evaluate("()=>{V={id:'R5',i:1};render()}"); await pg.wait_for_timeout(400)
+    await pg.goto(BASE + '#lesson/R5'); await ready(pg); await pg.evaluate("()=>{history.replaceState(null,'','#lesson/R5');V={id:'R5',i:1};render()}"); await pg.wait_for_timeout(400)
     c = await ccenter(pg, 'BR'); await svgclick(pg, *c); await pg.wait_for_timeout(200); ok('hint' in await fb(pg) or 'bad' in await fb(pg), f'{tag} ocean: tap on land -> hint')
     p = await pg.evaluate("()=>W.oceans.pacific[0]"); await svgclick(pg, *p); await pg.wait_for_timeout(200); ok('good' in await fb(pg), f'{tag} ocean: Pacific tap correct')
     # continent: R6 step 1 asia
-    await pg.evaluate("()=>{V={id:'R6',i:1};render()}"); await pg.wait_for_timeout(300)
+    await pg.evaluate("()=>{history.replaceState(null,'','#lesson/R6');V={id:'R6',i:1};render()}"); await pg.wait_for_timeout(300)
     await svgclick(pg, *(await ccenter(pg, 'BR'))); await pg.wait_for_timeout(200); ok('bad' in await fb(pg), f'{tag} continent wrong (S. America)')
     await svgclick(pg, *(await ccenter(pg, 'CN'))); await pg.wait_for_timeout(200); ok('good' in await fb(pg), f'{tag} continent right (Asia via China)')
     # country find: R13 IL step (index 2)
-    await pg.evaluate("()=>{V={id:'R13',i:2};render()}"); await pg.wait_for_timeout(300)
+    await pg.evaluate("()=>{history.replaceState(null,'','#lesson/R13');V={id:'R13',i:2};render()}"); await pg.wait_for_timeout(300)
     await svgclick(pg, *(await ccenter(pg, 'EG'))); await pg.wait_for_timeout(200); t = await pg.inner_text('.fb'); ok('מצרים' in t.replace('\u05b0','') or 'bad' in await fb(pg), f'{tag} country wrong -> names tapped country + direction')
     await svgclick(pg, *(await ccenter(pg, 'IL'))); await pg.wait_for_timeout(200); ok('good' in await fb(pg), f'{tag} Israel found')
     if full: await pg.screenshot(path=OUT + f'roni_map_{tag}.png')
     # tiny country: find a lesson step whose target is VA
     li = await pg.evaluate("()=>{for(const l of CT.roni.lessons){const i=l.steps.findIndex(s=>s.k==='map'&&s.target==='VA');if(i>=0)return [l.id,i]}}")
-    await pg.evaluate("a=>{V={id:a[0],i:a[1]};render()}", li); await pg.wait_for_timeout(400)
+    await pg.evaluate("a=>{history.replaceState(null,'','#lesson/'+a[0]);V={id:a[0],i:a[1]};render()}", li); await pg.wait_for_timeout(400)
     hitid = await pg.evaluate("()=>{const c=document.querySelector('#vis .tinyc[data-c=VA]');const r=c.getBoundingClientRect();return [r.width, document.elementFromPoint(r.left+r.width/2,r.top+r.height/2).dataset.c]}")
     ok(hitid[0] >= 24 and hitid[1] == 'VA', f'{tag} Vatican tiny hit area {hitid[0]:.0f}px -> {hitid[1]}')
     await svgclick(pg, *(await ccenter(pg, 'VA'))); await pg.wait_for_timeout(200); ok('good' in await fb(pg), f'{tag} Vatican tap correct')
     # open ? on map quiz (screenshot)
-    await pg.evaluate("()=>{V={id:'R18',i:2};render()}"); await pg.wait_for_timeout(400); await pg.click('.top .info-btn'); await pg.wait_for_timeout(300)
+    await pg.evaluate("()=>{history.replaceState(null,'','#lesson/R18');V={id:'R18',i:2};render()}"); await pg.wait_for_timeout(400); await pg.click('.top .info-btn'); await pg.wait_for_timeout(300)
     if full: await pg.screenshot(path=OUT + f'roni_mapquiz_info_{tag}.png')
     await pg.mouse.click(5, vh - 5)
     # place step: compass R3 step1 via slot tap
-    await pg.evaluate("()=>{V={id:'R3',i:1};render()}"); await pg.wait_for_timeout(300)
+    await pg.evaluate("()=>{history.replaceState(null,'','#lesson/R3');V={id:'R3',i:1};render()}"); await pg.wait_for_timeout(300)
     await pg.click('.slot[data-slot=s]', force=True); await pg.wait_for_timeout(200); ok('bad' in await fb(pg), f'{tag} place wrong slot')
     # drag token to north
     tb = await pg.locator('#tok').bounding_box(); sb = await pg.locator('.slot[data-slot=n]').bounding_box()
     await pg.mouse.move(tb['x'] + 40, tb['y'] + 40); await pg.mouse.down(); await pg.mouse.move(sb['x'] + sb['width'] / 2, sb['y'] + sb['height'] / 2, steps=8); await pg.mouse.up(); await pg.wait_for_timeout(300)
     ok('good' in await fb(pg), f'{tag} drag token to North')
     # practice
-    await pg.evaluate("()=>{V={};}"); await pg.goto(BASE + '#practice'); await pg.wait_for_timeout(500)
+    await pg.evaluate("()=>{['FR','DE','IT','ES','GB'].forEach(i=>{S.p.roni.ctry[i]=S.p.roni.ctry[i]||{s:0,due:0,n:0,w:0,seen:1}});save();V={};}"); await pg.goto(BASE + '#practice'); await ready(pg); await pg.wait_for_timeout(500)
     ok(await pg.locator('.prog').count() == 1, f'{tag} practice round started')
     for q in range(3):
         t = await pg.evaluate("()=>V.round[V.qi]")
         if t['t'] == 'find': await svgclick(pg, *(await ccenter(pg, t['id'])))
         else: await pg.click(f".opt[data-o={t['id']}]")
         await pg.wait_for_timeout(200); ok('good' in await fb(pg), f"{tag} practice q{q} ({t['t']} {t['id']})"); await pg.click('#next'); await pg.wait_for_timeout(250)
-    await pg.goto(BASE + '#mymap'); await pg.wait_for_timeout(500); cnt = await pg.inner_text('.count'); ok('/194' in cnt, f'{tag} my map count {cnt}')
+    await pg.goto(BASE + '#mymap'); await ready(pg); await pg.wait_for_timeout(500); cnt = await pg.inner_text('.count'); ok('/194' in cnt, f'{tag} my map count {cnt}')
     if full:
         await pg.evaluate("()=>{['FR','IT','DE','ES','GB','US','CA','BR','CN','IN','JP','AU','EG','IL','JO'].forEach(i=>{S.p.roni.ctry[i]={s:3,due:0,n:3,w:0,seen:1}});['RU','MX','AR','ZA','KE'].forEach(i=>{S.p.roni.ctry[i]={s:1,due:0,n:1,w:0,seen:1}});save();render()}"); await pg.wait_for_timeout(400)
         await pg.screenshot(path=OUT + f'mymap_{tag}.png')
         await pg.evaluate("()=>{['FR','IT','DE','ES','GB','US','CA','BR','CN','IN','JP','AU','EG','IL','JO','RU','MX','AR','ZA','KE'].forEach(i=>delete S.p.roni.ctry[i]);save()}")
     # switch to yael: separate progress
-    await pg.goto(BASE + '#home'); await pg.wait_for_timeout(300); await pg.click('#sw'); await pg.wait_for_timeout(400)
+    await pg.goto(BASE + '#home'); await ready(pg); await pg.wait_for_timeout(300); await pg.click('#sw'); await pg.wait_for_timeout(400)
     ok('יָעֵל' in await pg.inner_text('h1') and await pg.evaluate("()=>Object.keys(S.p.yael.lessons).length")==0 and await pg.evaluate("()=>Object.keys(S.p.roni.lessons).length")>0, f'{tag} yael profile has separate progress')
     await pg.click('[data-l=Y1]'); await pg.wait_for_timeout(400); await pg.click('#next'); await pg.wait_for_timeout(200); await pg.click('#next'); await pg.wait_for_timeout(300)
     if full: await pg.screenshot(path=OUT + f'yael_lesson_{tag}.png')
     await pg.click('.opt[data-o=m]'); await pg.wait_for_timeout(200); await pg.click('.opt[data-o=g]'); await pg.wait_for_timeout(200); ok('good' in await fb(pg), f'{tag} yael picture pick')
     big = await pg.evaluate("()=>[...document.querySelectorAll('.opt')].map(e=>e.getBoundingClientRect().height)"); ok(min(big) >= 100, f'{tag} yael tap targets >=100px ({min(big):.0f})')
     # yael continent map
-    await pg.evaluate("()=>{S.p.yael.unlockAll=true;save();V={id:'Y7',i:3};render()}"); await pg.wait_for_timeout(300)
+    await pg.evaluate("()=>{S.p.yael.unlockAll=true;save();history.replaceState(null,'','#lesson/Y7');V={id:'Y7',i:3};render()}"); await pg.wait_for_timeout(300)
     await svgclick(pg, *(await ccenter(pg, 'AU'))); await pg.wait_for_timeout(200); ok('good' in await fb(pg), f'{tag} yael tap Australia continent')
     # parent area
-    await pg.goto(BASE + '#parent'); await pg.wait_for_timeout(300)
+    await pg.goto(BASE + '#parent'); await ready(pg); await pg.wait_for_timeout(300)
     q = await pg.inner_text('.card .say'); import re; a, b2 = map(int, re.findall(r'\d+', q)[:2]); await pg.fill('#ans', str(a * b2)); await pg.click('#go'); await pg.wait_for_timeout(300)
     ok(await pg.locator('#ua').count() == 1, f'{tag} parent gate passes'); await pg.locator('[data-rl=Y1]').click(); await pg.wait_for_timeout(200)
     ok(await pg.evaluate("()=>!S.p.yael.lessons.Y1"), f'{tag} per-lesson reset')
@@ -94,7 +95,7 @@ async def flow(eng, b, vw, vh, full):
     st = await pg.evaluate("async()=>{const ids=[CT.gen.helloR.a,CT.names.IL.a,CT.names.FR.a,CT.roni.lessons[0].steps[0].t.a];const r=[];for(const i of ids){const x=await fetch('audio/'+i+'.mp3',{headers:{Range:'bytes=0-100'}});r.push(x.status)}return r}")
     ok(all(s in (200, 206) for s in st), f'{tag} audio status {st}')
     # ?p=yael preselect
-    await pg.goto(BASE + '?p=yael'); await pg.wait_for_timeout(800); ok(await pg.evaluate("()=>S.cur")=='yael', f'{tag} ?p=yael preselects Yael')
+    await pg.goto(BASE + '?p=yael'); await ready(pg); await pg.wait_for_timeout(800); ok(await pg.evaluate("()=>S.cur")=='yael', f'{tag} ?p=yael preselects Yael')
     # offline
     if full:
         await pg.wait_for_timeout(2500); await pg.evaluate("async()=>{const r=await navigator.serviceWorker.ready;return !!r.active}")

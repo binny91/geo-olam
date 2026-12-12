@@ -39,7 +39,8 @@ document.addEventListener('click', e => { const b = e.target.closest('.info-btn'
 // ---------- map ----------
 const CONTS = ['asia', 'europe', 'africa', 'namer', 'samer', 'oceania', 'antarctica'];
 function vb(region, ids){ let r;
-  if (region === 'fit' && ids){ const cs = ids.map(i => W.byId[i]); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; cs.forEach(c => { x0 = Math.min(x0, c.bb[0]); y0 = Math.min(y0, c.bb[1]); x1 = Math.max(x1, c.bb[2]); y1 = Math.max(y1, c.bb[3]); }); r = [x0, y0, x1, y1]; }
+  if (region && region.startsWith('focus:')){ const c = W.byId[region.slice(6)].c; r = [c[0] - 60, c[1] - 38, c[0] + 60, c[1] + 38]; }
+  else if (region === 'fit' && ids){ const cs = ids.map(i => W.byId[i]); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; cs.forEach(c => { x0 = Math.min(x0, c.bb[0]); y0 = Math.min(y0, c.bb[1]); x1 = Math.max(x1, c.bb[2]); y1 = Math.max(y1, c.bb[3]); }); r = [x0, y0, x1, y1]; }
   else r = W.regions[region] || W.regions.world;
   let [x0, y0, x1, y1] = r, w = x1 - x0, h = y1 - y0; const pad = region === 'world' ? 0 : Math.max(w, h) * .08; x0 -= pad; y0 -= pad; w += 2 * pad; h += 2 * pad;
   const asp = region === 'israel' ? 0.8 : 1.6; if (w / h < asp){ const nw = h * asp; x0 -= (nw - w) / 2; w = nw; } else { const nh = w / asp; y0 -= (nh - h) / 2; h = nh; }
@@ -106,12 +107,12 @@ function viewLesson(id){ const l = D().lessons.find(x => x.id === id); if (!l ||
   let vis = '', pan = '';
   if (s.k === 'scene'){ vis = sceneSVG(s.scene, s.cfg || {}); pan = '<div class="say">' + esc(s.t.t) + '</div>'; }
   else if (s.k === 'why'){ vis = '<div class="why card"><div class="we pop">' + s.emoji + '</div><h3>' + (isY() ? 'הַיָּדַעַתְּ? 🤔' : 'הַיָּדַעַתְּ? 🤔') + '</h3></div>'; pan = '<div class="say">' + esc(s.t.t) + '</div>'; }
-  else if (s.k === 'learn'){ markSeen(s.id); const c = W.byId[s.id]; const reg = isY() ? (c.tiny ? 'fit' : c.cont === 'antarctica' ? 'world' : regionFor(c)) : regionFor(c);
+  else if (s.k === 'learn'){ markSeen(s.id); const c = W.byId[s.id]; const reg = c.tiny ? 'focus:' + s.id : regionFor(c);
     vis = mapSVG({region: reg, ids: [s.id]}); pan = '<div class="card lcard"><span class="flag">' + flag(s.id) + '</span>' + (s.cue ? '<span class="cue pop">' + s.cue + '</span>' : '') + '<h2>' + esc(nameTxt(s.id)) + '</h2></div><div class="say">' + esc(s.t.t) + '</div>'; }
   else if (s.k === 'pick'){ if (s.show) vis = mapSVG({region: s.show.region, ids: [s.show.id], cls: () => ''}); else vis = '';
     pan = '<div class="say">' + esc(s.q.t) + '</div><div class="opts n' + s.opts.length + '">' + s.opts.map(o => '<button class="opt ' + (V.w.pick === o.id ? (o.id === s.ok ? 'right' : 'wrong') : (V.w.ok && o.id === s.ok ? 'right' : '')) + '" data-o="' + o.id + '"><span class="oe">' + (o.emoji.startsWith('flag:') ? flag(o.emoji.slice(5)) : o.emoji) + '</span>' + esc(o.label || '') + '</button>').join('') + '</div>'; }
   else if (s.k === 'map'){ const cls = id => (V.w.ok && (s.mode === 'country' ? id === s.target : false)) ? 'right' : V.w.bad === id ? 'wrong' : (V.w.tries >= 2 && !V.w.ok && s.mode === 'country' && id === s.target) ? 'hint' : '';
-    vis = mapSVG({region: s.region, cls, tiny: s.mode === 'country', extra: v => mapExtra(s, v)}); pan = '<div class="say">' + esc(s.q.t) + '</div>'; }
+    vis = mapSVG({region: s.mode === 'country' && W.byId[s.target].tiny ? 'focus:' + s.target : s.region, cls, tiny: s.mode === 'country', extra: v => mapExtra(s, v)}); pan = '<div class="say">' + esc(s.q.t) + '</div>'; }
   else if (s.k === 'place'){ vis = boardSVG(s.board, s, V.w); pan = '<div class="say">' + esc(s.q.t) + '</div>' + (V.w.ok ? '' : '<div class="tray"><span class="tok" id="tok">' + s.token + '</span><span>' + (isY() ? 'גִּרְרִי אוֹתִי, אוֹ גְּעִי בַּמָּקוֹם' : 'גררי, או געי במקום הנכון') + '</span></div>'); }
   if (V.w.msg) pan += '<div class="fb ' + V.w.msg[0] + '">' + esc(V.w.msg[1]) + '</div>';
   const last = V.i === n - 1;
@@ -234,7 +235,7 @@ function viewPractice(){ if (!V.round){ V.round = buildRound(); V.qi = 0; V.scor
   if (R.length < 3){ $('#app').innerHTML = '<div class="top"><button class="btn sm" id="home">🏠</button><h1>' + (y ? 'מִשְׂחַק מַפָּה' : 'תרגול') + '</h1>' + info(I_PRAC) + '</div><div class="card say">' + (y ? 'קֹדֶם נִלְמַד כַּמָּה מְדִינוֹת בַּשִּׁעוּרִים, וְאָז נְשַׂחֵק! 🐰' : 'קודם צריך לפגוש לפחות 3 מדינות בשיעורים, ואז אפשר לתרגל.') + '</div>'; $('#home').onclick = () => { V = {}; go('home'); }; return; }
   if (V.qi >= R.length){ $('#app').innerHTML = '<div class="top"><button class="btn sm" id="home">🏠</button><h1>' + (y ? 'כָּל הַכָּבוֹד!' : 'סיימת סבב!') + '</h1></div><div class="card why"><div class="we">🏆</div><h2>' + V.score + '/' + R.length + '</h2><p class="say">' + esc(G(y ? 'roundY' : 'roundR').t) + '</p><div class="row" style="justify-content:center"><button class="btn pri" id="again">' + (y ? 'עוֹד סִבּוּב' : 'עוד סבב') + '</button><button class="btn" id="mm">🗺️</button></div></div>';
     say(G(y ? 'roundY' : 'roundR').a); $('#home').onclick = () => { V = {}; go('home'); }; $('#again').onclick = () => { V = {}; render(); }; $('#mm').onclick = () => { V = {}; go('mymap'); }; return; }
-  const q = R[V.qi], c = W.byId[q.id], reg = regionFor(c), w = V.w;
+  const q = R[V.qi], c = W.byId[q.id], reg = c.tiny ? 'focus:' + q.id : regionFor(c), w = V.w;
   let vis, pan;
   if (q.t === 'find'){ const cls = id => w.ok && id === q.id ? 'right' : w.bad === id ? 'wrong' : (w.tries >= 2 && id === q.id && !w.ok) ? 'hint' : '';
     vis = mapSVG({region: reg, cls, extra: () => w.ok ? '<text class="lbl" x="' + c.c[0] + '" y="' + c.c[1] + '">' + esc(nameTxt(q.id)) + '</text>' : ''}); pan = '<div class="say">' + esc(G(y ? 'yfind' : 'pfind').t) + ' <b style="font-size:30px">' + esc(nameTxt(q.id)) + '</b> ' + (y ? '' : flag(q.id)) + '</div>'; }
