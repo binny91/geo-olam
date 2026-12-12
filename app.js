@@ -42,7 +42,7 @@ function vb(region, ids){ let r;
   if (region === 'fit' && ids){ const cs = ids.map(i => W.byId[i]); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; cs.forEach(c => { x0 = Math.min(x0, c.bb[0]); y0 = Math.min(y0, c.bb[1]); x1 = Math.max(x1, c.bb[2]); y1 = Math.max(y1, c.bb[3]); }); r = [x0, y0, x1, y1]; }
   else r = W.regions[region] || W.regions.world;
   let [x0, y0, x1, y1] = r, w = x1 - x0, h = y1 - y0; const pad = region === 'world' ? 0 : Math.max(w, h) * .08; x0 -= pad; y0 -= pad; w += 2 * pad; h += 2 * pad;
-  const asp = 1.6; if (w / h < asp){ const nw = h * asp; x0 -= (nw - w) / 2; w = nw; } else { const nh = w / asp; y0 -= (nh - h) / 2; h = nh; }
+  const asp = region === 'israel' ? 0.8 : 1.6; if (w / h < asp){ const nw = h * asp; x0 -= (nw - w) / 2; w = nw; } else { const nh = w / asp; y0 -= (nh - h) / 2; h = nh; }
   return [x0, y0, w, h].map(v => Math.round(v * 10) / 10); }
 // opts: {region, ids (highlight), cls: fn(id)->class, labels:[ids], tiny:true, detail:bool, contMode}
 function mapSVG(o){ const v = o.vb || vb(o.region || 'world', o.ids); const det = o.region === 'israel' || o.region === 'mideast';
@@ -171,7 +171,7 @@ function boardSVG(b, s, w){ const B = BOARDS[b]; let h, slots, r, vbs;
     if (w.slot === k) h += '<text x="' + x + '" y="' + (y + r * .38) + '" font-size="' + (r * 1.1) + '" text-anchor="middle">' + s.token + '</text>';
     if (b === 'compass') h += '<text class="lbl" style="font-size:26px" x="' + x + '" y="' + (y + (k === 'n' ? -54 : k === 's' ? 76 : 8)) + '" ' + (k === 'e' ? 'dx="96"' : k === 'w' ? 'dx="-96"' : '') + '>' + G('pl_' + k).t + '</text>'; }
   return h + '</svg>'; }
-function israelWater(){ const p = W.pts, v = vb('israel'), k = v[2] * .018; return '<ellipse cx="' + p.kinneret[0] + '" cy="' + p.kinneret[1] + '" rx="' + k * .9 + '" ry="' + k * 1.4 + '" fill="#60a5fa"/><ellipse cx="' + p.deadsea[0] + '" cy="' + p.deadsea[1] + '" rx="' + k * .8 + '" ry="' + k * 2.6 + '" fill="#60a5fa"/><path d="M' + p.jordanN.join(' ') + ' L' + p.kinneret.join(' ') + ' L' + p.jordanS.join(' ') + '" stroke="#3b82f6" stroke-width="' + k * .35 + '" fill="none"/>'; }
+function israelWater(){ const p = W.pts, v = vb('israel'), k = v[2] * .012; return '<ellipse cx="' + p.kinneret[0] + '" cy="' + p.kinneret[1] + '" rx="' + k * .9 + '" ry="' + k * 1.4 + '" fill="#60a5fa"/><ellipse cx="' + p.deadsea[0] + '" cy="' + p.deadsea[1] + '" rx="' + k * .8 + '" ry="' + k * 2.6 + '" fill="#60a5fa"/><path d="M' + p.jordanN.join(' ') + ' L' + p.kinneret.join(' ') + ' L' + p.jordanS.join(' ') + '" stroke="#3b82f6" stroke-width="' + k * .35 + '" fill="none"/>'; }
 function wirePlace(l, s, x){ const svg = $('#vis svg');
   const drop = k => { if (!k || V.w.ok) return; V.w.slot = k; if (k === s.ok){ V.w.ok = true; V.w.msg = ['good', s.why.t]; stepDone(l, x); V.silent = true; render(); say(s.why.a); }
     else { V.w.tries++; const f = s.fb[k]; const uh = V.w.tries >= 2 || !f; V.w.msg = uh ? ['hint', s.hint.t] : ['bad', f.t]; V.silent = true; render(); say(uh ? s.hint.a : f.a); } };
