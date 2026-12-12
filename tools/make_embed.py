@@ -12,10 +12,10 @@ css = css.replace('body.y{', '#app.y{')
 css = css.replace('#app{max-width:1180px;margin:0 auto;padding:12px 16px 40px;min-height:100%}', '#app{max-width:1180px;margin:0 auto;padding:12px 16px 40px;min-height:100vh;border-radius:0}')
 css += '.rab svg{width:70px;height:auto;display:block}.btn,.opt,.lc,.tile{font-family:inherit}\n'
 # --- js
-rep("'use strict';", "'use strict';\nwindow.GeoZone = function(cfg){\nlet HOST, R, ROUTE = 'home';")
+rep("'use strict';", "'use strict';\nwindow.GeoZone = function(cfg){\nlet HOST, SR, ROUTE = 'home';")
 rep("const KEY = 'geoOlam.v1';", "const KEY = 'geoOlam.v1'; // legacy standalone app key: read once for migration, never written")
-rep("const $ = s => document.querySelector(s);", "const $ = s => R.querySelector(s);")
-js = js.replace('document.querySelectorAll(', 'R.querySelectorAll(')
+rep("const $ = s => document.querySelector(s);", "const $ = s => SR.querySelector(s);")
+js = js.replace('document.querySelectorAll(', 'SR.querySelectorAll(')
 rep("""function load(){ try { S = JSON.parse(localStorage.getItem(KEY)) || {}; } catch(e){ S = {}; } S.p = S.p || {}; ['roni', 'yael'].forEach(k => { const o = S.p[k] = S.p[k] || {}; o.lessons = o.lessons || {}; o.ctry = o.ctry || {}; }); }
 function save(){ localStorage.setItem(KEY, JSON.stringify(S)); }""",
 """function load(){ const st = cfg.get(); st.lessons = st.lessons || {}; st.ctry = st.ctry || {}; S = {cur: cfg.profile, p: {[cfg.profile]: st}};
@@ -25,12 +25,12 @@ function save(){ localStorage.setItem(KEY, JSON.stringify(S)); }""",
 function save(){ cfg.save(); }""")
 rep("function au(){ return $('#au'); }", "let AEL; function au(){ return AEL || (AEL = new Audio()); }")
 rep("el.src = 'audio/' + id + '.mp3';", "el.src = cfg.audio + id + '.mp3';")
-rep("popEl = document.createElement('div'); popEl.className = 'info-pop'; popEl.hidden = true; document.body.appendChild(popEl);", "popEl = document.createElement('div'); popEl.className = 'info-pop'; popEl.hidden = true; R.appendChild(popEl);")
-rep("let hovT = 0; document.addEventListener('mouseover',", "let hovT = 0; function wireInfo(){ R.addEventListener('mouseover',")
-rep("document.addEventListener('click', e => { const b = e.target.closest('.info-btn');", "R.addEventListener('click', e => { const b = e.target.closest('.info-btn');")
+rep("popEl = document.createElement('div'); popEl.className = 'info-pop'; popEl.hidden = true; document.body.appendChild(popEl);", "popEl = document.createElement('div'); popEl.className = 'info-pop'; popEl.hidden = true; SR.appendChild(popEl);")
+rep("let hovT = 0; document.addEventListener('mouseover',", "let hovT = 0; function wireInfo(){ SR.addEventListener('mouseover',")
+rep("document.addEventListener('click', e => { const b = e.target.closest('.info-btn');", "SR.addEventListener('click', e => { const b = e.target.closest('.info-btn');")
 rep("if (popEl && !popEl.hidden && !e.target.closest('.info-pop')) hideInfo(); else if (e.target.closest('.info-x')) hideInfo(); }, true);", "if (popEl && !popEl.hidden && !e.target.closest('.info-pop')) hideInfo(); else if (e.target.closest('.info-x')) hideInfo(); }, true); }")
-rep("const els = document.elementsFromPoint(e.clientX, e.clientY)", "const els = (R.elementsFromPoint ? R.elementsFromPoint(e.clientX, e.clientY) : document.elementsFromPoint(e.clientX, e.clientY))")
-rep("g = tok.cloneNode(true); g.classList.add('drag'); document.body.appendChild(g);", "g = tok.cloneNode(true); g.classList.add('drag'); R.appendChild(g);")
+rep("const els = document.elementsFromPoint(e.clientX, e.clientY)", "const els = (SR.elementsFromPoint ? SR.elementsFromPoint(e.clientX, e.clientY) : document.elementsFromPoint(e.clientX, e.clientY))")
+rep("g = tok.cloneNode(true); g.classList.add('drag'); document.body.appendChild(g);", "g = tok.cloneNode(true); g.classList.add('drag'); SR.appendChild(g);")
 # router
 rep("function go(h){ location.hash = h; }\nwindow.addEventListener('hashchange', render);", "function go(h){ ROUTE = h; render(); try { HOST.scrollIntoView({block: 'start'}); } catch(e){} }")
 rep("function render(){ hideInfo(); const h = location.hash.slice(1) || 'home'; document.body.classList.toggle('y', isY());", "function render(){ hideInfo(); const h = ROUTE || 'home'; $('#app').classList.toggle('y', isY());")
@@ -42,7 +42,7 @@ rep("$('#sw').onclick = () => setProfile(y ? 'roni' : 'yael'); $('#par').onclick
 rep("function viewParent(){ if (!V.gate){", "function viewParent(){ if (!V.gate && !cfg.noGate){")
 rep("""  h += '<div class="card"><div class="row"><b>פרופיל:</b><button class="btn sm ' + (pr === 'roni' ? 'pri' : '') + '" data-pp="roni">רוני</button><button class="btn sm ' + (pr === 'yael' ? 'pri' : '') + '" data-pp="yael">יעל</button><button class="btn sm" id="topick">מסך בחירה</button></div>' +""", """  h += '<div class="card">' +""")
 rep("""  document.querySelectorAll('[data-pp]').forEach(b => b.onclick = () => { S.cur = b.dataset.pp; save(); render(); });
-  $('#topick').onclick = () => { S.cur = null; save(); V = {}; go('home'); };""".replace('document.querySelectorAll', 'R.querySelectorAll'), "")
+  $('#topick').onclick = () => { S.cur = null; save(); V = {}; go('home'); };""".replace('document.querySelectorAll', 'SR.querySelectorAll'), "")
 rep("S.p[pr] = {lessons: {}, ctry: {}}; save(); render();", "const st = P(); Object.keys(st).forEach(k => { if (k !== 'mig') delete st[k]; }); st.lessons = {}; st.ctry = {}; save(); render();")
 rep("'localStorage, מפתח geoOlam.v1'", "'בתוך השמירה של האפליקציה'") if "'localStorage, מפתח geoOlam.v1'" in js else None
 js = js.replace("ההתקדמות נשמרת במכשיר (localStorage, מפתח geoOlam.v1), בנפרד לכל ילדה.", "ההתקדמות נשמרת במכשיר, בתוך השמירה של האפליקציה הזאת.")
@@ -55,13 +55,13 @@ js = js[:i] + r"""// ---------- mount ----------
 let BOOTED = null;
 function stop(){ AU.tok++; try { au().pause(); } catch(e){} if (window.speechSynthesis) speechSynthesis.cancel(); hideInfo(); }
 async function mount(host, sub){
-  HOST = host; R = host.shadowRoot || host.attachShadow({mode: 'open'});
-  if (!R.querySelector('#app')){ R.innerHTML = '<style>' + CSS + '</style><div id="app"><p style="text-align:center;font-size:24px">טוֹעֵן… 🌍</p></div>'; popEl = null; wireInfo(); }
+  HOST = host; SR = host.shadowRoot || host.attachShadow({mode: 'open'});
+  if (!SR.querySelector('#app')){ SR.innerHTML = '<style>' + CSS + '</style><div id="app"><p style="text-align:center;font-size:24px">טוֹעֵן… 🌍</p></div>'; popEl = null; wireInfo(); }
   if (!BOOTED){ BOOTED = Promise.all([fetch(cfg.base + 'world.json').then(r => r.json()), fetch(cfg.base + 'content-' + cfg.profile + '.json').then(r => r.json())]).then(([w, c]) => {
-      W = w; CT = c; W.byId = {}; W.countries.forEach(x => W.byId[x.id] = x); idx(CT); Object.values(CT.names).forEach(n => TXT[n.a] = n.n); }); addEventListener('resize', () => R && fixMap()); }
+      W = w; CT = c; W.byId = {}; W.countries.forEach(x => W.byId[x.id] = x); idx(CT); Object.values(CT.names).forEach(n => TXT[n.a] = n.n); }); addEventListener('resize', () => SR && fixMap()); }
   load(); await BOOTED; V = {}; if (sub === 'parent') V.gate = 1; ROUTE = sub || 'home'; render(); }
 const CSS = __CSS__;
-const api = {mount, stop, get V(){ return V; }, set V(v){ V = v; }, get S(){ return S; }, get W(){ return W; }, get CT(){ return CT; }, render, save, go, get root(){ return R; }};
+const api = {mount, stop, get V(){ return V; }, set V(v){ V = v; }, get S(){ return S; }, get W(){ return W; }, get CT(){ return CT; }, render, save, go, get root(){ return SR; }};
 return api;
 };
 """
