@@ -58,6 +58,7 @@ function fixMap(root){ (root || document).querySelectorAll('svg.map').forEach(s 
   s.querySelectorAll('.tinyc').forEach(c => c.setAttribute('r', (14 * k).toFixed(2))); s.querySelectorAll('.lbl').forEach(t => t.style.fontSize = (16 * k) + 'px'); s.querySelectorAll('.lblb').forEach(t => t.style.fontSize = (22 * k) + 'px'); }); }
 function svgPoint(svg, e){ const r = svg.getBoundingClientRect(), v = svg.viewBox.baseVal, k = Math.min(r.width / v.width, r.height / v.height), ox = r.left + (r.width - v.width * k) / 2, oy = r.top + (r.height - v.height * k) / 2;
   return {x: v.x + (e.clientX - ox) / k, y: v.y + (e.clientY - oy) / k}; }
+function hitAt(e, target){ const els = document.elementsFromPoint(e.clientX, e.clientY).filter(x => x.dataset && x.dataset.c); if (els.some(x => x.dataset.c === target)) return target; return els.length ? els[0].dataset.c : null; }
 function nearestOcean(x, y){ let best = null, bd = 1e18; for (const k in W.oceans) W.oceans[k].forEach(p => { const d = (p[0] - x) ** 2 + (p[1] - y) ** 2; if (d < bd){ bd = d; best = k; } }); return best; }
 function dirKey(from, to){ const dx = to[0] - from[0], dy = to[1] - from[1], ax = Math.abs(dx), ay = Math.abs(dy); let k = '';
   if (ay > ax * .5) k += dy < 0 ? 'N' : 'S'; if (ax > ay * .5) k += dx > 0 ? 'E' : 'W'; return 'dir' + k; }
@@ -141,7 +142,7 @@ function wire(l, s, x){
 function mapTap(e, l, s, x){ const svg = e.currentTarget, t = e.target, p = svgPoint(svg, e); let hit;
   if (s.mode === 'ocean'){ if (!t.dataset.water) return wrongTap(s, 'land'); hit = nearestOcean(p.x, p.y); }
   else if (s.mode === 'continent'){ hit = t.dataset && t.dataset.ct; if (!hit) return; }
-  else { hit = t.dataset && t.dataset.c; if (!hit) return; }
+  else { hit = hitAt(e, s.target); if (!hit) return; }
   if (hit === s.target){ V.w.ok = true; V.w.bad = null; V.w.msg = ['good', s.why.t]; if (s.mode === 'country') grade(s.target, V.w.tries === 0); stepDone(l, x); V.silent = true; render();
     if (s.mode === 'continent') document.querySelectorAll('#vis [data-ct="' + s.target + '"]').forEach(e => e.classList.add('right'));
     say(s.why.a); return; }
@@ -249,7 +250,7 @@ function viewPractice(){ if (!V.round){ V.round = buildRound(); V.qi = 0; V.scor
   const prompt = () => q.t === 'find' ? say([G(y ? 'yfind' : 'pfind').a, nm(q.id).a]) : say(y ? [nm(q.id).a, G('ypic').a] : G('pname').a);
   $('#home').onclick = () => { V = {}; go('home'); }; $('#rep').onclick = prompt; $('#next').onclick = () => { V.qi++; V.w = {tries: 0}; render(); };
   const right = () => { w.bad = null; if (w.tries === 0) V.score++; grade(q.id, w.tries === 0); w.ok = true; w.msg = ['good', G('great').t + ' ' + nameTxt(q.id) + (y ? '' : ' ' + flag(q.id))]; V.silent = 1; render(); say(y && CT.gen['ycue_' + q.id] ? [G('great').a, CT.gen['ycue_' + q.id].a] : [G('great').a, nm(q.id).a]); };
-  if (!w.ok && q.t === 'find') $('#vis svg').addEventListener('click', e => { const hit = e.target.dataset && e.target.dataset.c; if (!hit) return; if (hit === q.id) return right();
+  if (!w.ok && q.t === 'find') $('#vis svg').addEventListener('click', e => { const hit = hitAt(e, q.id); if (!hit) return; if (hit === q.id) return right();
     w.tries++; w.bad = hit; const tg = c, h = W.byId[hit], near = tg.nb.includes(hit), dk = dirKey(h.c, tg.c); w.msg = ['bad', 'זאת ' + nameTxt(hit) + '. ' + (near ? G('near').t + ' ' : '') + G(dk).t]; if (w.tries === 1) grade(q.id, false); V.silent = 1; render(); say([nm(hit).a, near ? G('near').a : null, G(dk).a]); });
   if (!w.ok && q.t === 'name') document.querySelectorAll('.opt').forEach(b => b.onclick = () => { const o = b.dataset.o; if (o === q.id) { w.pick = o; return right(); } w.tries++; w.pick = o; if (w.tries === 1) grade(q.id, false); w.msg = ['bad', 'זאת ' + nameTxt(o) + '. ' + G('tryagain').t]; V.silent = 1; render(); say([nm(o).a, G('tryagain').a]); });
   if (!V.silent) prompt(); V.silent = 0; }
