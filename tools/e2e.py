@@ -6,7 +6,8 @@ OUT = '/workspace/geo-app/shots/'
 R = []
 def ok(c, m): R.append((bool(c), m)); print(('PASS ' if c else 'FAIL ') + m)
 async def svgclick(pg, x, y):
-    pt = await pg.evaluate("([x,y])=>{const s=document.querySelector('#vis svg');const p=s.createSVGPoint();p.x=x;p.y=y;const q=p.matrixTransform(s.getScreenCTM());return [q.x,q.y]}", [x, y])
+    await pg.evaluate("()=>document.querySelector('#vis').scrollIntoView({block:'center'})"); await pg.wait_for_timeout(100)
+    pt = await pg.evaluate("([x,y])=>{const s=document.querySelector('#vis svg');const r=s.getBoundingClientRect(),v=s.viewBox.baseVal,k=Math.min(r.width/v.width,r.height/v.height);return [r.left+(r.width-v.width*k)/2+(x-v.x)*k, r.top+(r.height-v.height*k)/2+(y-v.y)*k]}", [x, y])
     await pg.mouse.click(pt[0], pt[1])
 async def ccenter(pg, cid):
     return await pg.evaluate("id=>{const c=W.byId[id];return c.c}", cid)

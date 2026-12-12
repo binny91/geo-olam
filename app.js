@@ -33,8 +33,8 @@ function showInfo(btn, html){ if (!popEl){ popEl = document.createElement('div')
   let x = Math.min(Math.max(8, r.right - w), innerWidth - w - 8), y = r.bottom + 8; if (y + h > innerHeight - 8) y = Math.max(8, r.top - h - 8);
   popEl.style.left = x + 'px'; popEl.style.top = y + 'px'; document.querySelectorAll('.infowrap.open').forEach(e => e.classList.remove('open')); btn.parentNode.classList.add('open'); }
 function hideInfo(){ if (popEl) popEl.hidden = true; document.querySelectorAll('.infowrap.open').forEach(e => e.classList.remove('open')); }
-document.addEventListener('mouseover', e => { const b = e.target.closest && e.target.closest('.info-btn'); if (b && matchMedia('(hover:hover)').matches) showInfo(b, b.dataset.info); });
-document.addEventListener('click', e => { const b = e.target.closest('.info-btn'); if (b){ e.stopPropagation(); if (b.parentNode.classList.contains('open') && popEl && !popEl.hidden) hideInfo(); else showInfo(b, b.dataset.info); return; }
+let hovT = 0; document.addEventListener('mouseover', e => { const b = e.target.closest && e.target.closest('.info-btn'); if (b && matchMedia('(hover:hover)').matches && !b.parentNode.classList.contains('open')){ hovT = Date.now(); showInfo(b, b.dataset.info); } });
+document.addEventListener('click', e => { const b = e.target.closest('.info-btn'); if (b){ e.stopPropagation(); if (b.parentNode.classList.contains('open') && popEl && !popEl.hidden && Date.now() - hovT > 700) hideInfo(); else showInfo(b, b.dataset.info); return; }
   if (popEl && !popEl.hidden && !e.target.closest('.info-pop')) hideInfo(); else if (e.target.closest('.info-x')) hideInfo(); }, true);
 // ---------- map ----------
 const CONTS = ['asia', 'europe', 'africa', 'namer', 'samer', 'oceania', 'antarctica'];
@@ -55,7 +55,8 @@ function mapSVG(o){ const v = o.vb || vb(o.region || 'world', o.ids); const det 
   return h + '</svg>'; }
 function fixMap(root){ (root || document).querySelectorAll('svg.map').forEach(s => { const vw = +s.dataset.vbw, pw = s.getBoundingClientRect().width || 600, k = vw / pw;
   s.querySelectorAll('.tinyc').forEach(c => c.setAttribute('r', (14 * k).toFixed(2))); s.querySelectorAll('.lbl').forEach(t => t.style.fontSize = (16 * k) + 'px'); s.querySelectorAll('.lblb').forEach(t => t.style.fontSize = (22 * k) + 'px'); }); }
-function svgPoint(svg, e){ const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; return pt.matrixTransform(svg.getScreenCTM().inverse()); }
+function svgPoint(svg, e){ const r = svg.getBoundingClientRect(), v = svg.viewBox.baseVal, k = Math.min(r.width / v.width, r.height / v.height), ox = r.left + (r.width - v.width * k) / 2, oy = r.top + (r.height - v.height * k) / 2;
+  return {x: v.x + (e.clientX - ox) / k, y: v.y + (e.clientY - oy) / k}; }
 function nearestOcean(x, y){ let best = null, bd = 1e18; for (const k in W.oceans) W.oceans[k].forEach(p => { const d = (p[0] - x) ** 2 + (p[1] - y) ** 2; if (d < bd){ bd = d; best = k; } }); return best; }
 function dirKey(from, to){ const dx = to[0] - from[0], dy = to[1] - from[1], ax = Math.abs(dx), ay = Math.abs(dy); let k = '';
   if (ay > ax * .5) k += dy < 0 ? 'N' : 'S'; if (ax > ay * .5) k += dx > 0 ? 'E' : 'W'; return 'dir' + k; }
@@ -137,7 +138,7 @@ function wire(l, s, x){
   if (s.k === 'place' && !V.w.ok) wirePlace(l, s, x);
 }
 function mapTap(e, l, s, x){ const svg = e.currentTarget, t = e.target, p = svgPoint(svg, e); let hit;
-  if (s.mode === 'ocean'){ if (!t.dataset.water) return wrongTap(s, null, 'land'); hit = nearestOcean(p.x, p.y); }
+  if (s.mode === 'ocean'){ if (!t.dataset.water) return wrongTap(s, 'land'); hit = nearestOcean(p.x, p.y); }
   else if (s.mode === 'continent'){ hit = t.dataset && t.dataset.ct; if (!hit) return; }
   else { hit = t.dataset && t.dataset.c; if (!hit) return; }
   if (hit === s.target){ V.w.ok = true; V.w.msg = ['good', s.why.t]; if (s.mode === 'country') grade(s.target, V.w.tries === 0); stepDone(l, x); V.silent = true; render();
