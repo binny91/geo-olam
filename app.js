@@ -142,7 +142,7 @@ function mapTap(e, l, s, x){ const svg = e.currentTarget, t = e.target, p = svgP
   if (s.mode === 'ocean'){ if (!t.dataset.water) return wrongTap(s, 'land'); hit = nearestOcean(p.x, p.y); }
   else if (s.mode === 'continent'){ hit = t.dataset && t.dataset.ct; if (!hit) return; }
   else { hit = t.dataset && t.dataset.c; if (!hit) return; }
-  if (hit === s.target){ V.w.ok = true; V.w.msg = ['good', s.why.t]; if (s.mode === 'country') grade(s.target, V.w.tries === 0); stepDone(l, x); V.silent = true; render();
+  if (hit === s.target){ V.w.ok = true; V.w.bad = null; V.w.msg = ['good', s.why.t]; if (s.mode === 'country') grade(s.target, V.w.tries === 0); stepDone(l, x); V.silent = true; render();
     if (s.mode === 'continent') document.querySelectorAll('#vis [data-ct="' + s.target + '"]').forEach(e => e.classList.add('right'));
     say(s.why.a); return; }
   wrongTap(s, hit, p); }
@@ -248,7 +248,7 @@ function viewPractice(){ if (!V.round){ V.round = buildRound(); V.qi = 0; V.scor
   fixMap();
   const prompt = () => q.t === 'find' ? say([G(y ? 'yfind' : 'pfind').a, nm(q.id).a]) : say(y ? [nm(q.id).a, G('ypic').a] : G('pname').a);
   $('#home').onclick = () => { V = {}; go('home'); }; $('#rep').onclick = prompt; $('#next').onclick = () => { V.qi++; V.w = {tries: 0}; render(); };
-  const right = () => { if (w.tries === 0) V.score++; grade(q.id, w.tries === 0); w.ok = true; w.msg = ['good', G('great').t + ' ' + nameTxt(q.id) + (y ? '' : ' ' + flag(q.id))]; V.silent = 1; render(); say(y && CT.gen['ycue_' + q.id] ? [G('great').a, CT.gen['ycue_' + q.id].a] : [G('great').a, nm(q.id).a]); };
+  const right = () => { w.bad = null; if (w.tries === 0) V.score++; grade(q.id, w.tries === 0); w.ok = true; w.msg = ['good', G('great').t + ' ' + nameTxt(q.id) + (y ? '' : ' ' + flag(q.id))]; V.silent = 1; render(); say(y && CT.gen['ycue_' + q.id] ? [G('great').a, CT.gen['ycue_' + q.id].a] : [G('great').a, nm(q.id).a]); };
   if (!w.ok && q.t === 'find') $('#vis svg').addEventListener('click', e => { const hit = e.target.dataset && e.target.dataset.c; if (!hit) return; if (hit === q.id) return right();
     w.tries++; w.bad = hit; const tg = c, h = W.byId[hit], near = tg.nb.includes(hit), dk = dirKey(h.c, tg.c); w.msg = ['bad', 'זאת ' + nameTxt(hit) + '. ' + (near ? G('near').t + ' ' : '') + G(dk).t]; if (w.tries === 1) grade(q.id, false); V.silent = 1; render(); say([nm(hit).a, near ? G('near').a : null, G(dk).a]); });
   if (!w.ok && q.t === 'name') document.querySelectorAll('.opt').forEach(b => b.onclick = () => { const o = b.dataset.o; if (o === q.id) { w.pick = o; return right(); } w.tries++; w.pick = o; if (w.tries === 1) grade(q.id, false); w.msg = ['bad', 'זאת ' + nameTxt(o) + '. ' + G('tryagain').t]; V.silent = 1; render(); say([nm(o).a, G('tryagain').a]); });
