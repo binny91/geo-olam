@@ -226,7 +226,8 @@ for k, ids in FAME.items():
     ids = [x for x in ids if not (k == 'asia' and x in DONE_IN_R13)]
     if k == 'africa': ids = [x for x in ids if x != 'EG']
     batches = [ids[i:i + 5] for i in range(0, len(ids), 5)]
-    if len(batches) > 1 and len(batches[-1]) <= 2: batches[-2] += batches.pop()
+    if len(batches) > 1 and len(batches[-1]) <= 2:
+        last = batches.pop(); batches[-1] = batches[-1] + last
     for bi, b in enumerate(batches):
         un, em = UNIT[k]; reg = k if k != 'namer' else ('namer' if bi == 0 else 'carib')
         steps = [scene('region', f'{CONT_HE[k]}, חלק {bi + 1}. היום נכיר את: ' + ', '.join(N(x) for x in b) + '.', cfg=dict(region=reg, ids=b))]
